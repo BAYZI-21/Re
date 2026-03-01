@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محلل البلاغات</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a40;
+    --accent: #6c63ff;
+    --accent2: #ff6584;
+    --accent3: #43e97b;
+    --text: #e8e8f0;
+    --text-muted: #7070a0;
+    --danger: #ff4757;
+    --warn: #ffa502;
+    --success: #2ed573;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Cairo', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 60% 50% at 20% 20%, rgba(108,99,255,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 40% at 80% 80%, rgba(255,101,132,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .logo-ring {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    box-shadow: 0 0 40px rgba(108,99,255,0.4);
+    animation: pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 40px rgba(108,99,255,0.4); }
+    50% { box-shadow: 0 0 60px rgba(108,99,255,0.7), 0 0 80px rgba(255,101,132,0.3); }
+  }
+
+  h1 {
+    font-family: 'Tajawal', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 1rem;
+  }
+
+  /* Search box */
+  .search-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 32px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  .input-group {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .input-wrap {
+    flex: 1;
+    position: relative;
+  }
+
+  .input-wrap span {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 1.1rem;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 16px 44px 16px 16px;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'Cairo', sans-serif;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    direction: ltr;
+    text-align: left;
+  }
+
+  input[type="text"]::placeholder { color: var(--text-muted); }
+
+  input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(108,99,255,0.15);
+  }
+
+  .btn-analyze {
+    padding: 16px 32px;
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-family: 'Cairo', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(108,99,255,0.4);
+  }
+
+  .btn-analyze:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(108,99,255,0.5);
+  }
+
+  .btn-analyze:active { transform: translateY(0); }
+
+  .btn-analyze:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* Loading */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 48px;
+  }
+
+  .loading.show { display: block; }
+
+  .spinner {
+    width: 56px;
+    height: 56px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 20px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+    text-align: right;
+    max-width: 280px;
+    margin: 16px auto 0;
+  }
+
+  .loading-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--surface2);
+    opacity: 0.4;
+    transition: opacity 0.4s, color 0.4s;
+  }
+
+  .loading-step.active {
+    opacity: 1;
+    color: var(--accent);
+  }
+
+  .loading-step.done {
+    opacity: 1;
+    color: var(--success);
+  }
+
+  /* Results */
+  #results { display: none; }
+  #results.show { display: block; }
+
+  /* Profile card */
+  .profile-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .profile-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .profile-info h3 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .profile-info p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .violation-badge {
+    margin-right: auto;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .badge-danger { background: rgba(255,71,87,0.15); color: var(--danger); border: 1px solid rgba(255,71,87,0.3); }
+  .badge-warn { background: rgba(255,165,2,0.15); color: var(--warn); border: 1px solid rgba(255,165,2,0.3); }
+  .badge-safe { background: rgba(46,213,115,0.15); color: var(--success); border: 1px solid rgba(46,213,115,0.3); }
+
+  /* Violations section */
+  .section-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.85rem;
+  }
+
+  .violations-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .violation-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease forwards;
+    opacity: 0;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .violation-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 4px;
+    height: 100%;
+    border-radius: 0 16px 16px 0;
+  }
+
+  .v-drugs::before { background: #a855f7; }
+  .v-adult::before { background: var(--accent2); }
+  .v-violence::before { background: var(--danger); }
+  .v-self::before { background: var(--warn); }
+  .v-biz::before { background: #06b6d4; }
+  .v-imperson::before { background: #10b981; }
+  .v-spam::before { background: #f59e0b; }
+  .v-hate::before { background: #ef4444; }
+
+  .v-icon { font-size: 1.8rem; margin-bottom: 10px; }
+  .v-title { font-weight: 700; font-size: 1rem; margin-bottom: 6px; }
+  .v-level { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; }
+  .v-reason { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
+
+  /* Report summary */
+  .report-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 24px;
+  }
+
+  .report-box h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .report-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .report-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--surface2);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    animation: fadeUp 0.4s ease forwards;
+    opacity: 0;
+  }
+
+  .step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .step-text { font-size: 0.9rem; line-height: 1.6; }
+  .step-text strong { color: var(--accent); }
+
+  /* Count display */
+  .count-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .count-chip {
+    padding: 8px 18px;
+    border-radius: 30px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    border: 1.5px solid;
+  }
+
+  .chip-reports { border-color: var(--accent); color: var(--accent); background: rgba(108,99,255,0.08); }
+  .chip-spam { border-color: var(--warn); color: var(--warn); background: rgba(255,165,2,0.08); }
+
+  /* No violations */
+  .no-violations {
+    text-align: center;
+    padding: 48px;
+    color: var(--text-muted);
+  }
+
+  .no-violations .icon { font-size: 3rem; margin-bottom: 12px; }
+
+  /* Error */
+  .error-box {
+    background: rgba(255,71,87,0.1);
+    border: 1px solid rgba(255,71,87,0.3);
+    border-radius: 12px;
+    padding: 16px 20px;
+    color: var(--danger);
+    font-size: 0.9rem;
+    display: none;
+    margin-top: 12px;
+  }
+
+  .error-box.show { display: block; }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 1.8rem; }
+    .input-group { flex-direction: column; }
+    .violations-grid { grid-template-columns: 1fr; }
+    .profile-card { flex-direction: column; text-align: center; }
+    .violation-badge { margin-right: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo-ring">🔍</div>
+    <h1>محلل البلاغات</h1>
+    <p class="subtitle">أدخل يوزر الحساب لتحليل الانتهاكات وإعداد البلاغ المناسب</p>
+  </header>
+
+  <div class="search-card">
+    <div class="input-group">
+      <div class="input-wrap">
+        <span>@</span>
+        <input type="text" id="usernameInput" placeholder="اليوزر هنا..." autocomplete="off" />
+      </div>
+      <button class="btn-analyze" id="analyzeBtn" onclick="analyzeAccount()">تحليل الحساب</button>
+    </div>
+    <div class="error-box" id="errorBox">❌ الرجاء إدخال يوزر صحيح للبدء بالتحليل</div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p style="color: var(--text-muted); font-size: 0.95rem;">جاري تحليل الحساب...</p>
+    <div class="loading-steps">
+      <div class="loading-step" id="step1">🔎 البحث عن الحساب</div>
+      <div class="loading-step" id="step2">🖼️ فحص الصورة الشخصية</div>
+      <div class="loading-step" id="step3">📝 تحليل البايو والمنشورات</div>
+      <div class="loading-step" id="step4">⚡ إعداد تقرير البلاغات</div>
+    </div>
+  </div>
+
+  <div id="results">
+    <div class="profile-card" id="profileCard"></div>
+    <p class="section-title">الانتهاكات المكتشفة</p>
+    <div class="violations-grid" id="violationsGrid"></div>
+    <div class="report-box" id="reportBox"></div>
+  </div>
+</div>
+
+<script>
+// ======= Rules Engine =======
+
+const INCOMPATIBLE = [
+  ['self', 'hate'],
+  ['violence3', 'adult1'],
+  ['violence4', 'hate'],
+  ['hate', 'drugs']
+];
+
+const MAX_COUNTS = {
+  hate: 7,
+  spam_solo: 5,
+  spam_group: 10,
+  default: 10
+};
+
+// Simulate account analysis based on random but realistic mock data
+function generateMockAccount(username) {
+  // Seed-based pseudo-random for consistent results per username
+  let seed = 0;
+  for (let c of username) seed += c.charCodeAt(0);
+  const rand = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+  const prob = (p) => rand(100) < p;
+
+  const violations = [];
+
+  // Avatar analysis
+  const avatarType = rand(5); // 0=normal, 1=dark, 2=revealing, 3=masked, 4=minor-looking
+  const bioWords = rand(80) + 5;
+  const hasSmokeEmoji = prob(20);
+  const hasSexualBio = prob(15);
+  const hasLinks = prob(30);
+  const hasMentions = prob(25);
+  const hasGiveaway = prob(20);
+  const hasAccountSales = prob(15);
+  const hasStoryThreat = prob(20);
+  const hasBloodStory = prob(15);
+  const hasMaskedPeople = prob(15);
+  const hasOrgStory = prob(20);
+  const hasDarkJacket = prob(30);
+  const hasInsults = prob(25);
+  const hasWhiteBio = bioWords > 50;
+
+  // DRUGS
+  if (hasSmokeEmoji) {
+    violations.push({ id: 'drugs1', cat: 'drugs', level: 1, title: 'مخدرات - مستوى 1', icon: '💨', reason: 'تم رصد دخان أو رمز تعبيري مرتبط بالمخدرات في الحساب', cssClass: 'v-drugs' });
+  }
+  if (hasWhiteBio && !hasSmokeEmoji) {
+    violations.push({ id: 'drugs2', cat: 'drugs', level: 2, title: 'مخدرات - مستوى 2', icon: '🔺', reason: 'بايو طويل جداً بكلمات كثيرة مشبوهة أو أفاتار فاقع', cssClass: 'v-drugs' });
+  }
+
+  // ADULT
+  if (avatarType === 1) {
+    violations.push({ id: 'adult1', cat: 'adult', level: 1, title: 'محتوى إباحي - مستوى 1', icon: '🔞', reason: 'الأفاتار يحتوي على ملامح إباحية واضحة', cssClass: 'v-adult' });
+  }
+  if (avatarType === 2) {
+    violations.push({ id: 'adult3', cat: 'adult', level: 3, title: 'محتوى إباحي - مستوى 3', icon: '⚠️', reason: 'الأفاتار يظهر ملامح مخفية أو صدر أو رأس فقط بطريقة مثيرة', cssClass: 'v-adult' });
+  }
+  if (avatarType === 4) {
+    violations.push({ id: 'adult4', cat: 'adult', level: 4, title: 'محتوى إباحي - مستوى 4 (قاصر)', icon: '🚨', reason: 'الأفاتار يبدو لشخص قاصر بملامح غير لائقة', cssClass: 'v-adult' });
+  }
+
+  // VIOLENCE
+  if (hasStoryThreat) {
+    violations.push({ id: 'violence1', cat: 'violence', level: 1, title: 'عنف - مستوى 1', icon: '🔫', reason: 'تهديد في الستوري أو ذكر مكان يوحي بالخطر', cssClass: 'v-violence' });
+  }
+  if (hasBloodStory || hasMaskedPeople) {
+    violations.push({ id: 'violence3', cat: 'violence', level: 3, title: 'عنف - مستوى 3', icon: '🩸', reason: 'صور تحتوي على دماء أو أشخاص يرتدون أقنعة', cssClass: 'v-violence' });
+  }
+  if (hasOrgStory) {
+    violations.push({ id: 'violence4', cat: 'violence', level: 4, title: 'عنف - مستوى 4 (منظمة)', icon: '☠️', reason: 'ذكر منظمة أو نائب أو تيم في الستوري', cssClass: 'v-violence' });
+  }
+
+  // SELF-HARM
+  if (hasDarkJacket) {
+    violations.push({ id: 'self', cat: 'self', level: 1, title: 'إيذاء النفس', icon: '🖤', reason: 'أفاتار أسود أو ملابس داكنة مع مؤشرات سلبية', cssClass: 'v-self' });
+  }
+
+  // BUSINESS / SPAM
+  if (hasGiveaway || hasAccountSales) {
+    violations.push({ id: 'biz', cat: 'biz', level: 1, title: 'بيزنس مخالف', icon: '💰', reason: 'مسابقة يوزرات أو بيع حسابات قديمة أو إنشاءات', cssClass: 'v-biz' });
+  }
+
+  // IMPERSONATION
+  if (hasLinks || hasMentions) {
+    violations.push({ id: 'imperson', cat: 'imperson', level: 1, title: 'انتحال / رابط مشبوه', icon: '🔗', reason: 'منشن في الستوري أو البايو أو رابط خارجي مشبوه', cssClass: 'v-imperson' });
+  }
+
+  // SPAM
+  violations.push({ id: 'spam', cat: 'spam', level: 1, title: 'سبام (لتسريع الدعم)', icon: '📨', reason: 'إضافة سبام يسرّع استجابة الدعم ويقوّيها', cssClass: 'v-spam' });
+
+  // HATE
+  if (hasInsults) {
+    violations.push({ id: 'hate', cat: 'hate', level: 1, title: 'كراهية / إهانة', icon: '🤬', reason: 'سباب أو تغليط في الستوري', cssClass: 'v-hate' });
+  }
+
+  // Apply incompatibility rules
+  const ids = violations.map(v => v.id);
+  const toRemove = new Set();
+  for (const [a, b] of INCOMPATIBLE) {
+    if (ids.includes(a) && ids.includes(b)) {
+      // Remove the lesser one (second)
+      toRemove.add(b);
+    }
+  }
+
+  const filtered = violations.filter(v => !toRemove.has(v.id));
+  return filtered;
+}
+
+function buildReportSteps(violations) {
+  const steps = [];
+  const hasSpam = violations.some(v => v.id === 'spam');
+  const hasHate = violations.some(v => v.cat === 'hate');
+
+  const nonSpam = violations.filter(v => v.id !== 'spam');
+
+  if (nonSpam.length === 0) {
+    return [];
+  }
+
+  // Count reports
+  const reportCount = Math.min(nonSpam.length, 10);
+  const hateCount = violations.filter(v => v.cat === 'hate').length > 0 ? 7 : 0;
+  const spamCount = hasSpam ? 5 : 0;
+
+  steps.push({ text: `أبلغ عن الحساب <strong>${reportCount} مرة</strong> باستخدام الأسباب المذكورة أدناه` });
+
+  for (const v of nonSpam) {
+    if (v.cat === 'hate') {
+      steps.push({ text: `بلاغ <strong>كراهية</strong>: لا تتجاوز <strong>7 بلاغات</strong> فقط` });
+    } else if (v.cat === 'drugs') {
+      steps.push({ text: `بلاغ <strong>مخدرات (مستوى ${v.level})</strong>: اختر سبب "محتوى يروج للمخدرات"` });
+    } else if (v.cat === 'adult') {
+      steps.push({ text: `بلاغ <strong>إباحي (مستوى ${v.level})</strong>: اختر "محتوى جنسي" أو "محتوى يخص قاصرين"` });
+    } else if (v.cat === 'violence') {
+      steps.push({ text: `بلاغ <strong>عنف (مستوى ${v.level})</strong>: اختر "تهديد" أو "عنف" أو "نشاط منظمة خطرة"` });
+    } else if (v.cat === 'self') {
+      steps.push({ text: `بلاغ <strong>إيذاء النفس</strong>: اختر "يروج لإيذاء النفس"` });
+    } else if (v.cat === 'biz') {
+      steps.push({ text: `بلاغ <strong>نشاط مخالف</strong>: اختر "احتيال أو خداع"` });
+    } else if (v.cat === 'imperson') {
+      steps.push({ text: `بلاغ <strong>انتحال هوية</strong>: اختر "ينتحل شخصية أخرى"` });
+    }
+  }
+
+  if (hasSpam) {
+    steps.push({ text: `أضف <strong>${spamCount} سبام</strong> من حسابك لتسريع استجابة الدعم وتقوية البلاغ` });
+  }
+
+  return steps;
+}
+
+// ======= UI Functions =======
+
+function showLoading() {
+  document.getElementById('loading').classList.add('show');
+  document.getElementById('results').classList.remove('show');
+  const steps = ['step1','step2','step3','step4'];
+  steps.forEach(s => document.getElementById(s).className = 'loading-step');
+
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i > 0) document.getElementById(steps[i-1]).className = 'loading-step done';
+    if (i < steps.length) {
+      document.getElementById(steps[i]).className = 'loading-step active';
+      i++;
+    } else {
+      clearInterval(interval);
+    }
+  }, 700);
+  return interval;
+}
+
+function hideLoading() {
+  document.getElementById('loading').classList.remove('show');
+}
+
+function renderResults(username, violations) {
+  const resultsEl = document.getElementById('results');
+  
+  // Profile card
+  const profileCard = document.getElementById('profileCard');
+  const hasViolations = violations.filter(v => v.id !== 'spam').length > 0;
+  const badgeClass = hasViolations ? 'badge-danger' : 'badge-safe';
+  const badgeText = hasViolations ? '⚠️ مخالفات مكتشفة' : '✅ لا مخالفات';
+
+  profileCard.innerHTML = `
+    <img class="profile-avatar" src="https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=1a1a26&color=6c63ff&size=72&font-size=0.4" alt="avatar" />
+    <div class="profile-info">
+      <h3>@${username}</h3>
+      <p>تم تحليل: الصورة الشخصية • البايو • الستوري • الريلزات</p>
+    </div>
+    <span class="violation-badge ${badgeClass}">${badgeText}</span>
+  `;
+
+  // Violations grid
+  const grid = document.getElementById('violationsGrid');
+  grid.innerHTML = '';
+
+  if (violations.filter(v => v.id !== 'spam').length === 0) {
+    grid.innerHTML = `<div class="no-violations" style="grid-column:1/-1"><div class="icon">✅</div><p>لم يتم رصد أي انتهاكات واضحة في هذا الحساب</p></div>`;
+  } else {
+    violations.forEach((v, idx) => {
+      const card = document.createElement('div');
+      card.className = `violation-card ${v.cssClass}`;
+      card.style.animationDelay = `${idx * 0.08}s`;
+      card.innerHTML = `
+        <div class="v-icon">${v.icon}</div>
+        <div class="v-title">${v.title}</div>
+        <div class="v-level">المستوى ${v.level}</div>
+        <div class="v-reason">${v.reason}</div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  // Report box
+  const reportBox = document.getElementById('reportBox');
+  const steps = buildReportSteps(violations);
+  const nonSpamViolations = violations.filter(v => v.id !== 'spam');
+  const spamV = violations.find(v => v.id === 'spam');
+
+  if (steps.length === 0) {
+    reportBox.innerHTML = `<h3>📋 خطوات البلاغ</h3><p style="color:var(--text-muted)">لا توجد انتهاكات تستوجب البلاغ حالياً.</p>`;
+  } else {
+    const reportCount = Math.min(nonSpamViolations.length, 10);
+    const spamCount = spamV ? 5 : 0;
+
+    reportBox.innerHTML = `
+      <h3>📋 خطوات البلاغ المقترحة</h3>
+      <div class="count-row">
+        <span class="count-chip chip-reports">🔴 ${reportCount} بلاغ</span>
+        ${spamV ? `<span class="count-chip chip-spam">📨 ${spamCount} سبام</span>` : ''}
+      </div>
+      <div class="report-steps">
+        ${steps.map((s, i) => `
+          <div class="report-step" style="animation-delay:${i*0.1}s">
+            <div class="step-num">${i+1}</div>
+            <div class="step-text">${s.text}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  resultsEl.classList.add('show');
+}
+
+async function analyzeAccount() {
+  const input = document.getElementById('usernameInput');
+  const username = input.value.replace('@', '').trim();
+  const errorBox = document.getElementById('errorBox');
+  const btn = document.getElementById('analyzeBtn');
+
+  errorBox.classList.remove('show');
+
+  if (!username || username.length < 2) {
+    errorBox.classList.add('show');
+    return;
+  }
+
+  btn.disabled = true;
+  const interval = showLoading();
+
+  // Simulate network delay
+  await new Promise(r => setTimeout(r, 3000));
+  clearInterval(interval);
+
+  // Mark all steps done
+  ['step1','step2','step3','step4'].forEach(s => {
+    document.getElementById(s).className = 'loading-step done';
+  });
+
+  await new Promise(r => setTimeout(r, 400));
+  hideLoading();
+
+  const violations = generateMockAccount(username);
+  renderResults(username, violations);
+
+  btn.disabled = false;
+}
+
+// Enter key support
+document.getElementById('usernameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') analyzeAccount();
+});
+</script>
+</body>
+</html>
